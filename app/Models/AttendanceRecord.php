@@ -10,6 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AttendanceRecord extends Model
 {
     use HasFactory;
+    
+    protected $fillable = [
+        'user_id',
+        'date',
+        'clock_in',
+        'clock_out',
+        'comment',
+    ];
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -53,4 +53,29 @@ class User extends Authenticatable
     {
         return $this->hasMany(AttendanceCorrectionRequest::class);
     }
+
+    public function getAttendanceStatusAttribute(): string
+    {
+        $attendance = $this->attendanceRecords()
+            ->whereDate('date', today())
+            ->with('breaks')
+            ->first();
+
+        if (!$attendance) {
+            return '勤務外';
+        }
+
+        if ($attendance->clock_out !== null) {
+            return '退勤済';
+        }
+
+        $isOnBreak = $attendance->breaks
+            ->contains(fn ($break) => $break->break_end === null);
+
+        if ($isOnBreak) {
+            return '休憩中';
+        }
+
+        return '出勤中';
+    }
 }

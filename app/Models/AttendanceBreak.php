@@ -11,6 +11,12 @@ class AttendanceBreak extends Model
     use HasFactory;
     protected $table = 'breaks';
 
+    protected $fillable = [
+        'attendance_record_id',
+        'break_start',
+        'break_end',
+    ];
+    
     public function attendanceRecord(): BelongsTo
     {
         return $this->belongsTo(AttendanceRecord::class);
