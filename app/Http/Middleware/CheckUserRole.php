@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class CheckUserRole
+{
+    public function handle(
+        Request $request,
+        Closure $next,
+        string $role
+    ): Response {
+
+        $user = $request->user();
+
+        if ($role === 'admin' && !$user->is_admin) {
+            abort(403);
+        }
+
+        if ($role === 'user' && $user->is_admin) {
+            abort(403);
+        }
+
+        return $next($request);
+    }
+}

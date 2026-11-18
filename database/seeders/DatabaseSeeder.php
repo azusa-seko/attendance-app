@@ -2,21 +2,50 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * テスト用ユーザーを登録する
      */
     public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
+        $users = [
+            [
+                'name' => 'ユーザー1',
+                'email' => 'user1@example.com',
+                'password' => 'password',
+                'is_admin' => false,
+            ],
+            [
+                'name' => 'ユーザー2',
+                'email' => 'user2@example.com',
+                'password' => 'password',
+                'is_admin' => false,
+            ],
+            [
+                'name' => 'ユーザー3',
+                'email' => 'user3@example.com',
+                'password' => 'password',
+                'is_admin' => true,
+            ],
+        ];
 
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        foreach ($users as $userData) {
+            $user = User::firstOrNew([
+                'email' => $userData['email'],
+            ]);
+
+            $user->forceFill([
+                'name' => $userData['name'],
+                'password' => $userData['password'],
+                'is_admin' => $userData['is_admin'],
+                'email_verified_at' => now(),
+            ]);
+
+            $user->save();
+        }
     }
 }

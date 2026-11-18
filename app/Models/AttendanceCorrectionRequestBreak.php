@@ -10,14 +10,23 @@ class AttendanceCorrectionRequestBreak extends Model
 {
     use HasFactory;
 
-    /**
-     * 一括代入を許可する項目
-     */
     protected $fillable = [
         'attendance_correction_request_id',
         'break_start',
         'break_end',
     ];
+
+    // Blade表示用の休憩開始時刻
+    public function getBreakInAttribute()
+    {
+        return $this->break_start;
+    }
+
+    // Blade表示用の休憩終了時刻
+    public function getBreakOutAttribute()
+    {
+        return $this->break_end;
+    }
 
     public function attendanceCorrectionRequest(): BelongsTo
     {

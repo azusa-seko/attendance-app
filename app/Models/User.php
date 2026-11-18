@@ -44,6 +44,11 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function getAdminStatusAttribute(): bool
+    {
+    return (bool) $this->is_admin;
+    }
     public function attendanceRecords(): HasMany
     {
         return $this->hasMany(AttendanceRecord::class);

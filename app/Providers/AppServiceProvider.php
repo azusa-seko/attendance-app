@@ -2,20 +2,25 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LoginResponse;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * アプリケーションのサービスを登録する
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            LoginResponseContract::class,
+            LoginResponse::class
+        );
     }
 
     /**
-     * Bootstrap any application services.
+     * アプリケーションの起動処理
      */
     public function boot(): void
     {

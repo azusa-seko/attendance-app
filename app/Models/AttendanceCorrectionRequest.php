@@ -11,9 +11,6 @@ class AttendanceCorrectionRequest extends Model
 {
     use HasFactory;
 
-    /**
-     * 一括代入を許可する項目
-     */
     protected $fillable = [
         'attendance_record_id',
         'user_id',
@@ -23,6 +20,44 @@ class AttendanceCorrectionRequest extends Model
         'comment',
         'status',
     ];
+
+    protected $casts = [
+        'date' => 'date',
+    ];
+
+    // DBのstatusを画面表示用の日本語に変換
+    public function getApprovalStatusAttribute(): string
+    {
+        return match ($this->status) {
+            'pending' => '承認待ち',
+            'approved' => '承認済み',
+            default => $this->status,
+        };
+    }
+
+    // 申請日時
+    public function getApplicationDateAttribute()
+    {
+        return $this->created_at;
+    }
+
+    // 修正申請の日付
+    public function getNewDateAttribute()
+    {
+        return $this->date;
+    }
+
+    // 修正申請の出勤時刻
+    public function getNewClockInAttribute()
+    {
+        return $this->requested_clock_in;
+    }
+
+    // 修正申請の退勤時刻
+    public function getNewClockOutAttribute()
+    {
+        return $this->requested_clock_out;
+    }
 
     public function attendanceRecord(): BelongsTo
     {
@@ -35,6 +70,12 @@ class AttendanceCorrectionRequest extends Model
     }
 
     public function breaks(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrectionRequestBreak::class);
+    }
+
+    // Bladeで使用する名前のリレーション
+    public function proposalBreaks(): HasMany
     {
         return $this->hasMany(AttendanceCorrectionRequestBreak::class);
     }
