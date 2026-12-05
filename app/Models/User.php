@@ -75,7 +75,7 @@ class User extends Authenticatable
         }
 
         $isOnBreak = $attendance->breaks
-            ->contains(fn ($break) => $break->break_end === null);
+            ->contains(fn ($break) => is_null($break->break_end));
 
         if ($isOnBreak) {
             return '休憩中';

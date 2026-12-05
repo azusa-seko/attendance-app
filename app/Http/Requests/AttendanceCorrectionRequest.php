@@ -39,7 +39,6 @@ class AttendanceCorrectionRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-
             $clockIn = $this->input('new_clock_in');
             $clockOut = $this->input('new_clock_out');
 
@@ -71,7 +70,6 @@ class AttendanceCorrectionRequest extends FormRequest
 
             // 休憩時間の前後関係を確認
             foreach ($breakStarts as $index => $breakStart) {
-
                 if (
                     !$breakStart ||
                     !$clockIn ||
@@ -92,7 +90,6 @@ class AttendanceCorrectionRequest extends FormRequest
             }
 
             foreach ($breakEnds as $index => $breakEnd) {
-
                 if (
                     !$breakEnd ||
                     !$clockOut ||

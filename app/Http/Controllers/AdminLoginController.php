@@ -28,7 +28,7 @@ class AdminLoginController extends Controller
         // セッションIDを再生成する
         $request->session()->regenerate();
 
-        // 管理者画面へ移動する
-        return redirect()->intended('/admin/attendance/list');
+        // 日次勤怠一覧へ移動する
+        return redirect()->route('admin.attendance.list');
     }
 }

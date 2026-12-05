@@ -85,6 +85,9 @@ class AttendanceController extends Controller
                     $activeBreak->update([
                         'break_end' => now()->format('H:i:s'),
                     ]);
+
+                    // 実働時間と休憩時間を再計算して保存
+                    $attendance->recalculateTotalTimes();
                 }
             }
         }
@@ -104,6 +107,8 @@ class AttendanceController extends Controller
                     $attendance->update([
                         'clock_out' => now()->format('H:i:s'),
                     ]);
+                    // 実働時間と休憩時間を再計算して保存
+                    $attendance->recalculateTotalTimes();
                 }
             }
         }
@@ -156,52 +161,9 @@ class AttendanceController extends Controller
             // 該当日の勤怠記録を取得
             $attendance = $attendances->get($dateString);
 
-            // 初期値
-            $totalBreakSeconds = 0;
-            $totalWorkSeconds = 0;
-
-            if ($attendance) {
-
-                // 休憩時間を合計
-                foreach ($attendance->breaks as $break) {
-
-                    // 休憩終了時刻がある場合だけ計算
-                    if ($break->break_start && $break->break_end) {
-
-                        $breakStart = Carbon::parse(
-                            $dateString . ' ' . $break->break_start
-                        );
-
-                        $breakEnd = Carbon::parse(
-                            $dateString . ' ' . $break->break_end
-                        );
-
-                        $totalBreakSeconds += max(
-                            0,
-                            $breakEnd->timestamp - $breakStart->timestamp
-                        );
-                    }
-                }
-
-                // 退勤済みの場合だけ実働時間を計算
-                if ($attendance->clock_in && $attendance->clock_out) {
-
-                    $clockIn = Carbon::parse(
-                        $dateString . ' ' . $attendance->clock_in
-                    );
-
-                    $clockOut = Carbon::parse(
-                        $dateString . ' ' . $attendance->clock_out
-                    );
-
-                    $totalWorkSeconds = max(
-                        0,
-                        $clockOut->timestamp
-                            - $clockIn->timestamp
-                            - $totalBreakSeconds
-                    );
-                }
-            }
+            // DBに保存されている合計時間を取得
+            $totalBreakSeconds = $attendance?->total_break_time ?? 0;
+            $totalWorkSeconds = $attendance?->total_time ?? 0;
 
             // 表示用データを作成
             $formattedAttendanceRecords[] = [
@@ -239,21 +201,26 @@ class AttendanceController extends Controller
      * 勤怠詳細画面を表示する
      */
     public function show($id)
-    {
-        // ログイン中のユーザーを取得
-        $user = auth()->user();
+{
+    // 管理者の場合は管理者用の詳細画面を表示
+    if (auth()->user()->is_admin) {
+        return app(AdminAttendanceController::class)->show($id);
+    }
 
-        // ログインユーザー本人の勤怠記録だけを取得
-        $attendance = AttendanceRecord::with([
-            'breaks',
-            'correctionRequests' => function ($query) {
-                $query->where('status', 'pending')
-                    ->with('breaks')
-                    ->latest();
-            },
-        ])
-        ->where('user_id', $user->id)
-        ->findOrFail($id);
+    // ログイン中のユーザーを取得
+    $user = auth()->user();
+
+    // ログインユーザー本人の勤怠記録だけを取得
+    $attendance = AttendanceRecord::with([
+        'breaks',
+        'correctionRequests' => function ($query) {
+            $query->where('approval_status', 'pending')
+                ->with('breaks')
+                ->latest();
+        },
+    ])
+    ->where('user_id', $user->id)
+    ->findOrFail($id);
 
     // 承認待ちの申請を取得
     $application = $attendance->correctionRequests->first();
@@ -263,8 +230,8 @@ class AttendanceController extends Controller
 
     // 承認待ちがある場合は申請内容を表示する
     if ($application) {
-        $clockIn = $application->requested_clock_in;
-        $clockOut = $application->requested_clock_out;
+        $clockIn = $application->new_clock_in;
+        $clockOut = $application->new_clock_out;
         $comment = $application->comment;
         $breakRecords = $application->breaks;
     } else {
@@ -288,9 +255,11 @@ class AttendanceController extends Controller
     $formattedBreaks = $breakRecords->map(function ($break) use ($application, $formatTime) {
         return [
             'break_in' => $formatTime(
-                $application ? $break->break_start : $break->break_start
+                $application ? $break->break_in : $break->break_start
             ),
-            'break_out' => $formatTime($break->break_end),
+            'break_out' => $formatTime(
+                $application ? $break->break_out : $break->break_end
+            ),
         ];
     })->values()->toArray();
 
@@ -311,6 +280,10 @@ class AttendanceController extends Controller
 
     public function requestCorrection(AttendanceCorrectionFormRequest $request, $id)
 {
+    // 管理者の場合は勤怠を直接修正
+    if (auth()->user()->is_admin) {
+        return app(AdminAttendanceController::class)->update($request, $id);
+    }
     $user = auth()->user();
 
     // ログイン中のユーザー本人の勤怠データを取得
@@ -318,7 +291,7 @@ class AttendanceController extends Controller
         ->findOrFail($id);
 
     // すでに承認待ちの申請がある場合は、新しい申請を受け付けない
-    if ($attendance->correctionRequests()->where('status', 'pending')->exists()) {
+    if ($attendance->correctionRequests()->where('approval_status', 'pending')->exists()) {
         return redirect()
             ->route('attendance.show', $attendance->id)
             ->with('error', '承認待ちのため修正はできません。');
@@ -330,11 +303,11 @@ class AttendanceController extends Controller
         // 修正申請の基本情報を保存
         $application = $attendance->correctionRequests()->create([
             'user_id' => $user->id,
-            'requested_clock_in' => $request->input('new_clock_in') . ':00',
-            'requested_clock_out' => $request->input('new_clock_out') . ':00',
-            'date' => $attendance->date,
+            'new_clock_in' => $request->input('new_clock_in') . ':00',
+            'new_clock_out' => $request->input('new_clock_out') . ':00',
+            'new_date' => $attendance->date,
             'comment' => $request->input('comment'),
-            'status' => 'pending',
+            'approval_status' => 'pending',
         ]);
 
         // 休憩時間を保存
@@ -351,8 +324,8 @@ class AttendanceController extends Controller
             }
 
             $application->breaks()->create([
-                'break_start' => $breakStart . ':00',
-                'break_end' => $breakEnd ? $breakEnd . ':00' : null,
+                'break_in' => $breakStart . ':00',
+                'break_out' => $breakEnd ? $breakEnd . ':00' : null,
             ]);
         }
     });

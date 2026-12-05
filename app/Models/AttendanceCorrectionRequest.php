@@ -11,52 +11,33 @@ class AttendanceCorrectionRequest extends Model
 {
     use HasFactory;
 
+    // 申請日時のDBカラム名
+    const CREATED_AT = 'application_date';
+
     protected $fillable = [
         'attendance_record_id',
         'user_id',
-        'requested_clock_in',
-        'requested_clock_out',
-        'date',
+        'new_clock_in',
+        'new_clock_out',
+        'new_date',
         'comment',
-        'status',
+        'approval_status',
     ];
 
     protected $casts = [
-        'date' => 'date',
+        'new_date' => 'date',
     ];
 
-    // DBのstatusを画面表示用の日本語に変換
+    // DBの承認状態を画面表示用の日本語に変換
     public function getApprovalStatusAttribute(): string
     {
-        return match ($this->status) {
+        $status = $this->attributes['approval_status'] ?? '';
+
+        return match ($status) {
             'pending' => '承認待ち',
             'approved' => '承認済み',
-            default => $this->status,
+            default => $status,
         };
-    }
-
-    // 申請日時
-    public function getApplicationDateAttribute()
-    {
-        return $this->created_at;
-    }
-
-    // 修正申請の日付
-    public function getNewDateAttribute()
-    {
-        return $this->date;
-    }
-
-    // 修正申請の出勤時刻
-    public function getNewClockInAttribute()
-    {
-        return $this->requested_clock_in;
-    }
-
-    // 修正申請の退勤時刻
-    public function getNewClockOutAttribute()
-    {
-        return $this->requested_clock_out;
     }
 
     public function attendanceRecord(): BelongsTo
