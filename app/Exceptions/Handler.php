@@ -2,7 +2,11 @@
 
 namespace App\Exceptions;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -24,7 +28,44 @@ class Handler extends ExceptionHandler
     public function register(): void
     {
         $this->reportable(function (Throwable $e) {
-            //
         });
+    }
+
+    /**
+     * APIの404エラーを統一する
+     */
+    public function render($request, Throwable $e)
+    {
+        if (
+            $request->is('api/*')
+            && (
+                $e instanceof ModelNotFoundException
+                || (
+                    $e instanceof NotFoundHttpException
+                    && $e->getPrevious() instanceof ModelNotFoundException
+                )
+            )
+        ) {
+            return response()->json([
+                'error' => '勤怠情報が見つかりませんでした。',
+            ], 404);
+        }
+
+        if (
+            $request->is('api/*')
+            && (
+                $e instanceof AuthorizationException
+                || (
+                    $e instanceof HttpException
+                    && $e->getStatusCode() === 403
+                )
+            )
+        ) {
+            return response()->json([
+                'error' => 'この操作を実行する権限がありません。',
+            ], 403);
+        }
+
+        return parent::render($request, $e);
     }
 }

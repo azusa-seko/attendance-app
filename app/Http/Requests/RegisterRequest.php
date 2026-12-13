@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Fortify\PasswordValidationRules;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Models\User;
 
 class RegisterRequest extends FormRequest
 {
+    use PasswordValidationRules;
+
     /**
      * リクエストを許可する
      */
@@ -30,12 +33,7 @@ class RegisterRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class),
             ],
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
+            'password' => $this->passwordRules(),
         ];
     }
 

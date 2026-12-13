@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class AttendanceCorrectionRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class AttendanceCorrectionRequest extends FormRequest
     /**
      * バリデーション後に時刻の前後関係を確認する
      */
-    public function withValidator($validator): void
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             $clockIn = $this->input('new_clock_in');

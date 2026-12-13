@@ -4,19 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\AttendanceCorrectionRequest;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class ApplicationController extends Controller
 {
     /**
      * 修正申請一覧を表示する
      */
-    public function index()
+    public function index(): View
     {
         $user = auth()->user();
 
         // 管理者の場合
         if ($user->is_admin) {
-
             // 全ユーザーの申請を取得
             $applications = AttendanceCorrectionRequest::with([
                 'user',
@@ -56,7 +57,7 @@ class ApplicationController extends Controller
     /**
      * 申請に紐づく勤怠詳細画面へ移動する
      */
-    public function show($id)
+    public function show($id): RedirectResponse
     {
         // ログインユーザー本人の申請だけを取得
         $application = auth()->user()

@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckUserRole
@@ -13,12 +12,9 @@ class CheckUserRole
     {
         $user = $request->user();
 
-        Log::info('CheckUserRole確認', [
-            'url' => $request->fullUrl(),
-            'role' => $role,
-            'user_id' => $user?->id,
-            'is_admin' => $user?->is_admin,
-        ]);
+        if (!$user) {
+            abort(403);
+        }
 
         if ($role === 'admin' && !$user->is_admin) {
             abort(403);

@@ -19,12 +19,14 @@ class RedirectIfAuthenticated
         $guards = empty($guards) ? [null] : $guards;
 
         foreach ($guards as $guard) {
-            if ($request->user($guard)) {
-                if ($request->user($guard)->is_admin) {
-                    return redirect('/admin/attendance/list');
+            $user = $request->user($guard);
+
+            if ($user) {
+                if ($user->is_admin) {
+                    return redirect()->route('admin.attendance.list');
                 }
 
-                return redirect('/attendance');
+                return redirect()->route('attendance.index');
             }
         }
 

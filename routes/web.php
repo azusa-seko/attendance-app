@@ -1,12 +1,14 @@
 <?php
 
-use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AdminApplicationController;
 use App\Http\Controllers\AdminAttendanceController;
-use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\AdminLoginController;
+use App\Http\Controllers\AdminStaffController;
+use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
-use App\Http\Controllers\ApplicationController;
 
 // 管理者ログアウト
 Route::post('/admin/logout', [
@@ -45,20 +47,22 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/attendance/list', [AdminAttendanceController::class, 'attendanceList'])
         ->name('admin.attendance.list');
 
-
     // スタッフ一覧
-    Route::get('/admin/staff/list', [AdminAttendanceController::class, 'staffList']);
+    Route::get('/admin/staff/list', [AdminStaffController::class, 'staffList']);
 
     // スタッフ別月次勤怠一覧
-    Route::get('/admin/attendance/staff/{id}', [AdminAttendanceController::class, 'staffAttendanceList']);
+    Route::get('/admin/attendance/staff/{id}', [AdminStaffController::class, 'staffAttendanceList']);
 
+    // 修正申請の詳細・承認
     Route::get(
-    '/stamp_correction_request/approve/{id}',
-    [AdminAttendanceController::class, 'applicationDetail']);
+        '/stamp_correction_request/approve/{id}',
+        [AdminApplicationController::class, 'applicationDetail']
+    )->name('admin.application.detail');
 
     Route::post(
-    '/stamp_correction_request/approve/{id}',
-    [AdminAttendanceController::class, 'approveApplication']);
+        '/stamp_correction_request/approve/{id}',
+        [AdminApplicationController::class, 'approveApplication']
+    )->name('admin.application.approve');
 });
 
 // 一般ユーザー専用ページ
@@ -68,7 +72,7 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/attendance/list', [AttendanceController::class, 'list'])
         ->name('attendance.list');
 
-        // 修正申請一覧
+    // 修正申請一覧
     Route::get('/application', [ApplicationController::class, 'index'])
         ->name('application.index');
 
