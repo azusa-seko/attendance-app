@@ -53,6 +53,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // スタッフ別月次勤怠一覧
     Route::get('/admin/attendance/staff/{id}', [AdminStaffController::class, 'staffAttendanceList']);
 
+    // スタッフ別月次勤怠CSV出力
+    Route::post('/export', [AdminStaffController::class, 'exportCsv'])
+        ->name('admin.attendance.export');
+
     // 修正申請の詳細・承認
     Route::get(
         '/stamp_correction_request/approve/{id}',

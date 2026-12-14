@@ -22,7 +22,6 @@ class AttendanceRecordController extends Controller
 
         $attendanceRecords = AttendanceRecord::with([
             'user',
-            'breaks',
         ])
             ->when(
                 $validated['user_id'] ?? null,
