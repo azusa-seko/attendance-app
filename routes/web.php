@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\RegisterController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -20,6 +21,19 @@ Route::post('/admin/logout', [
 Route::get('/', function () {
     return view('welcome');
 });
+
+// メール認証案内画面
+Route::get('/email/verify', function () {
+    return view('auth.verify-email');
+})->middleware('auth')->name('verification.notice');
+
+// メール認証完了
+Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+    $request->fulfill();
+
+    return redirect()->route('attendance.index');
+})->middleware(['auth', 'signed', 'throttle:6,1'])
+    ->name('verification.verify');
 
 // 会員登録
 Route::post('/register', [RegisterController::class, 'store'])
@@ -70,7 +84,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 });
 
 // 一般ユーザー専用ページ
-Route::middleware(['auth', 'role:user'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
 
     // 勤怠一覧
     Route::get('/attendance/list', [AttendanceController::class, 'list'])
