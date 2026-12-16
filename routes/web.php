@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminLoginController;
 use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceReportController;
 use App\Http\Controllers\RegisterController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +86,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 // 一般ユーザー専用ページ
 Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
+
+    // マイ勤怠レポート
+    Route::get('/attendance/report', [
+        AttendanceReportController::class,
+        'index',
+    ])->name('attendance.report');
 
     // 勤怠一覧
     Route::get('/attendance/list', [AttendanceController::class, 'list'])
