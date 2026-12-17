@@ -42,10 +42,12 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
-        // 一般ユーザーのみログインを許可する
+        // ログイン時の認証処理
         Fortify::authenticateUsing(function (Request $request) {
+            $isAdminLogin = $request->is('admin/login');
+
             $user = User::where('email', $request->email)
-                ->where('is_admin', 0)
+                ->where('is_admin', $isAdminLogin ? 1 : 0)
                 ->first();
 
             if ($user && Hash::check($request->password, $user->password)) {

@@ -47,7 +47,7 @@ Route::get('/admin/login', function () {
 })->middleware('guest');
 
 Route::post('/admin/login', [AdminLoginController::class, 'store'])
-    ->middleware('guest')
+    ->middleware(['guest', 'throttle:login'])
     ->name('admin.login');
 
 // 管理者・一般ユーザー共通の申請一覧

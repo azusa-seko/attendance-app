@@ -3,32 +3,38 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AdminLoginRequest;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Routing\Pipeline;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\CanonicalizeUsername;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
+use Laravel\Fortify\Contracts\LoginResponse;
 
 class AdminLoginController extends Controller
 {
     /**
      * 管理者ログイン処理
      */
-    public function store(AdminLoginRequest $request): RedirectResponse
+    public function store(
+        AdminLoginRequest $request
+    ) {
+        return $this->loginPipeline($request)->then(function () {
+            return app(LoginResponse::class);
+        });
+    }
+
+    /**
+     * Fortifyのログインパイプライン
+     */
+    protected function loginPipeline(AdminLoginRequest $request)
     {
-        $credentials = $request->validated();
-
-        // 管理者アカウントのみログインを許可する
-        $credentials['is_admin'] = 1;
-
-        if (!Auth::attempt($credentials)) {
-            throw ValidationException::withMessages([
-                'email' => 'ログイン情報が登録されていません',
-            ]);
-        }
-
-        // セッションIDを再生成する
-        $request->session()->regenerate();
-
-        // 日次勤怠一覧へ移動する
-        return redirect()->route('admin.attendance.list');
+        return (new Pipeline(app()))
+            ->send($request)
+            ->through(array_filter([
+                config('fortify.lowercase_usernames')
+                    ? CanonicalizeUsername::class
+                    : null,
+                AttemptToAuthenticate::class,
+                PrepareAuthenticatedSession::class,
+            ]));
     }
 }

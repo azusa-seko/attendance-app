@@ -18,7 +18,7 @@ class AttendanceController extends Controller
     {
         $user = auth()->user();
 
-        $formattedDate = now()->format('Y年m月d日');
+        $formattedDate = now()->isoFormat('YYYY年MM月DD日(ddd)');
         $formattedTime = now()->format('H:i:s');
 
         return view('user.attendance-register', compact(
@@ -79,7 +79,7 @@ class AttendanceController extends Controller
 
             $formattedAttendanceRecords[] = [
                 'id' => $attendance?->id,
-                'date' => $currentDate->format('m/d'),
+                'date' => $currentDate->isoFormat('M/D(ddd)'),
                 'clock_in' => $attendance?->clock_in
                     ? Carbon::parse($attendance->clock_in)->format('H:i')
                     : '',
