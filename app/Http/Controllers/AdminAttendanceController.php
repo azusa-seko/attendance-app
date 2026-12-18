@@ -167,4 +167,28 @@ class AdminAttendanceController extends Controller
             ->route('attendance.show', $attendance->id)
             ->with('success', '勤怠を修正しました。');
     }
+    /**
+     * 未打刻スタッフの勤怠詳細を表示する
+     */
+    public function showUnstamped(int $userId, string $date): View
+    {
+        $user = User::where('is_admin', 0)->findOrFail($userId);
+
+        $date = Carbon::parse($date)->startOfDay();
+
+        $attendanceRecord = [
+            'id' => null,
+            'year' => $date->format('Y年'),
+            'date' => $date->format('m月d日'),
+            'clock_in' => '',
+            'clock_out' => '',
+            'breaks' => [],
+            'comment' => '',
+        ];
+
+        return view('admin.admin-detail', compact(
+            'user',
+            'attendanceRecord'
+        ));
+    }
 }

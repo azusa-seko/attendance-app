@@ -63,7 +63,7 @@ class AdminStaffController extends Controller
         // 表示用の勤怠データを作成
         $formattedAttendanceRecords = collect(
             CarbonPeriod::create($startDate, $endDate)
-        )->map(function (Carbon $currentDate) use ($attendances): array {
+        )->map(function (Carbon $currentDate) use ($attendances, $user): array {
             $dateString = $currentDate->format('Y-m-d');
             $attendance = $attendances->get($dateString);
 
@@ -71,8 +71,8 @@ class AdminStaffController extends Controller
             $totalWorkSeconds = $attendance?->total_time ?? 0;
 
             return [
-                'id' => $attendance?->id,
-                'date' => $currentDate->format('m/d'),
+                'id' => $attendance?->id ?? 'date/' . $dateString . '?user=' . $user->id,
+                'date' => $currentDate->isoFormat('M/D(ddd)'),
                 'clock_in' => $attendance?->clock_in
                     ? Carbon::parse($attendance->clock_in)->format('H:i')
                     : '',

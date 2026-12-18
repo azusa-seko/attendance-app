@@ -68,18 +68,27 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // スタッフ別月次勤怠一覧
     Route::get('/admin/attendance/staff/{id}', [AdminStaffController::class, 'staffAttendanceList']);
 
+    // 管理者勤怠詳細
+    Route::get('/admin/attendance/{id}', [AdminAttendanceController::class, 'show']);
+
+    // 未打刻の勤怠詳細
+    Route::get(
+        '/admin/attendance/{userId}/{date}',
+        [AdminAttendanceController::class, 'showUnstamped']
+    )->name('admin.attendance.unstamped');
+
     // スタッフ別月次勤怠CSV出力
     Route::post('/export', [AdminStaffController::class, 'exportCsv'])
         ->name('admin.attendance.export');
 
     // 修正申請の詳細・承認
     Route::get(
-        '/stamp_correction_request/approve/{id}',
+        '/stamp_correction_request/approve/{attendance_correct_request_id}',
         [AdminApplicationController::class, 'applicationDetail']
     )->name('admin.application.detail');
 
     Route::post(
-        '/stamp_correction_request/approve/{id}',
+        '/stamp_correction_request/approve/{attendance_correct_request_id}',
         [AdminApplicationController::class, 'approveApplication']
     )->name('admin.application.approve');
 });
@@ -113,7 +122,14 @@ Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
 // 管理者・一般ユーザー共通の勤怠詳細・修正申請
 Route::middleware('auth')->group(function () {
 
-    // 勤怠詳細
+    // 未打刻の勤怠詳細
+    Route::get('/attendance/date/{date}', [AttendanceController::class, 'showUnstamped'])
+        ->name('attendance.unstamped');
+
+    // 一般ユーザー勤怠詳細（画面設計書PG05）
+    Route::get('/attendance/detail/{id}', [AttendanceController::class, 'show']);
+
+    // 既存の勤怠詳細ルート（Blade変更なし）
     Route::get('/attendance/{id}', [AttendanceController::class, 'show'])
         ->name('attendance.show');
 

@@ -15,13 +15,13 @@ class AttendanceReportController extends Controller
     {
         $userId = Auth::id();
 
-        $startDate = Carbon::now()->startOfMonth()->subMonths(6);
-        $endDate = Carbon::now()->startOfMonth()->subSecond();
+        $startDate = Carbon::now()->startOfMonth()->subMonths(5);
+        $endDate = Carbon::now()->toDateString();
 
         $records = AttendanceRecord::where('user_id', $userId)
             ->whereBetween('date', [
                 $startDate->toDateString(),
-                $endDate->toDateString(),
+                $endDate,
             ])
             ->orderBy('date')
             ->get();
